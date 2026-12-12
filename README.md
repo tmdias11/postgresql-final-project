@@ -146,7 +146,7 @@ git init
 git add .
 git commit -m "Bon Matin PostgreSQL final project"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/postgresql-final-project.git
+git remote add origin https://github.com/tmdias11/postgresql-final-project.git
 git push -u origin main
 Заменить YOUR_USERNAME на своё имя пользователя. Для защиты см. DEFENSE.md.
 6. Статус проверки
