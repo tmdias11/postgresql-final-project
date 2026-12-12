@@ -1,0 +1,6 @@
+Actual PostgreSQL experiment: query 01
+Same data before/after: 20050 menu items, 25 matching rows.
+Times in milliseconds (sorted).
+Before: 2.651, 2.656, 2.67; median: 2.656
+After: 0.041, 0.042, 0.052; median: 0.042
+Inspect Seq Scan / Index Scan / Bitmap Scan and Buffers in the actual plan files. Do not infer a scan type from the index definition alone.

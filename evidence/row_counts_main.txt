@@ -1,0 +1,9 @@
+ table_name  | row_count 
+-------------+-----------
+ categories  |        10
+ customers   |         8
+ menu_items  |        50
+ order_items |        72
+ orders      |        24
+(5 rows)
+

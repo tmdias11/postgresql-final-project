@@ -1,0 +1,76 @@
+-- CRUD in a transaction, with observable intermediate results.
+-- Fixed negative ID is reserved for a temporary record and does not advance the identity sequence.
+SELECT 'BEFORE' AS stage, COUNT(*) AS test_rows FROM menu_items WHERE menu_item_id = -1;
+ stage  | test_rows 
+--------+-----------
+ BEFORE |         0
+(1 row)
+
+BEGIN;
+BEGIN
+INSERT INTO menu_items (menu_item_id, category_id, name, price)
+VALUES (-1, 3, 'Temporary test croissant', 1000);
+INSERT 0 1
+SELECT 'AFTER INSERT' AS stage, menu_item_id, name, price FROM menu_items WHERE menu_item_id = -1;
+    stage     | menu_item_id |           name           |  price  
+--------------+--------------+--------------------------+---------
+ AFTER INSERT |           -1 | Temporary test croissant | 1000.00
+(1 row)
+
+UPDATE menu_items SET price = 1250 WHERE menu_item_id = -1;
+UPDATE 1
+SELECT 'AFTER UPDATE' AS stage, menu_item_id, name, price FROM menu_items WHERE menu_item_id = -1;
+    stage     | menu_item_id |           name           |  price  
+--------------+--------------+--------------------------+---------
+ AFTER UPDATE |           -1 | Temporary test croissant | 1250.00
+(1 row)
+
+DELETE FROM menu_items WHERE menu_item_id = -1;
+DELETE 1
+SELECT 'AFTER DELETE' AS stage, COUNT(*) AS test_rows FROM menu_items WHERE menu_item_id = -1;
+    stage     | test_rows 
+--------------+-----------
+ AFTER DELETE |         0
+(1 row)
+
+-- Insert again so ROLLBACK has a visible effect.
+INSERT INTO menu_items (menu_item_id, category_id, name, price)
+VALUES (-1, 3, 'Temporary test croissant', 1250);
+INSERT 0 1
+SELECT 'BEFORE ROLLBACK' AS stage, COUNT(*) AS test_rows FROM menu_items WHERE menu_item_id = -1;
+      stage      | test_rows 
+-----------------+-----------
+ BEFORE ROLLBACK |         1
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+SELECT 'AFTER ROLLBACK' AS stage, COUNT(*) AS test_rows FROM menu_items WHERE menu_item_id = -1;
+     stage      | test_rows 
+----------------+-----------
+ AFTER ROLLBACK |         0
+(1 row)
+
+-- A separate valid change: enrich a missing description without changing row counts.
+SELECT 'BEFORE COMMIT' AS stage, menu_item_id, description FROM menu_items WHERE menu_item_id = 13;
+     stage     | menu_item_id | description 
+---------------+--------------+-------------
+ BEFORE COMMIT |           13 | (NULL)
+(1 row)
+
+BEGIN;
+BEGIN
+UPDATE menu_items SET description = 'Круассан с малиновой начинкой.' WHERE menu_item_id = 13;
+UPDATE 1
+COMMIT;
+COMMIT
+SELECT 'AFTER COMMIT' AS stage, menu_item_id, description FROM menu_items WHERE menu_item_id = 13;
+    stage     | menu_item_id |          description           
+--------------+--------------+--------------------------------
+ AFTER COMMIT |           13 | Круассан с малиновой начинкой.
+(1 row)
+
+-- Run the following separately. Expected SQLSTATE 23514 (CHECK):
+-- INSERT INTO menu_items (category_id, name, price) VALUES (1, 'Invalid price', -100);
+-- Expected SQLSTATE 23503 (FK):
+-- INSERT INTO orders (customer_id) VALUES (999999);

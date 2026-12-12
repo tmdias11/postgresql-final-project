@@ -1,0 +1,9 @@
+RESTORE VERIFIED: table row counts match.
+Main database: bon_matin
+Restored database: bon_matin_restored
+categories:10
+customers:8
+menu_items:50
+order_items:72
+orders:24
+Total: 164 rows

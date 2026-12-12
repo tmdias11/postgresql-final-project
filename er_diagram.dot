@@ -1,0 +1,16 @@
+digraph ER {
+ graph [rankdir=LR, bgcolor="#fffaf2", pad=0.35, nodesep=0.65, ranksep=1.1, label="BON MATIN | PostgreSQL ER diagram", labelloc=t, fontsize=23, fontname="DejaVu Sans Bold", fontcolor="#593829"];
+ node [shape=plain, fontname="DejaVu Sans", fontsize=12];
+ edge [color="#845d43", penwidth=1.6, fontname="DejaVu Sans", fontsize=12, dir=both, arrowtail=none, arrowhead=crow, labeldistance=1.5];
+categories [label=<<TABLE BORDER="1" COLOR="#a77a5c" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8"><TR><TD BGCOLOR="#694534"><FONT COLOR="white"><B>categories</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">PK category_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">UQ name : varchar(100)</TD></TR></TABLE>>];
+customers [label=<<TABLE BORDER="1" COLOR="#a77a5c" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8"><TR><TD BGCOLOR="#694534"><FONT COLOR="white"><B>customers</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">PK customer_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">full_name : varchar(120)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">UQ email : varchar(150)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">phone : varchar(25) NULL</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">registered_at : date</TD></TR></TABLE>>];
+menu_items [label=<<TABLE BORDER="1" COLOR="#a77a5c" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8"><TR><TD BGCOLOR="#694534"><FONT COLOR="white"><B>menu_items</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">PK menu_item_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">FK category_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">UQ name : varchar(150)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">description : text NULL</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">price : numeric(10,2)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">is_available : boolean</TD></TR></TABLE>>];
+orders [label=<<TABLE BORDER="1" COLOR="#a77a5c" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8"><TR><TD BGCOLOR="#694534"><FONT COLOR="white"><B>orders</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">PK order_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">FK customer_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">ordered_at : timestamp</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">status : varchar(20)</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">order_type : varchar(20)</TD></TR></TABLE>>];
+order_items [label=<<TABLE BORDER="1" COLOR="#a77a5c" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8"><TR><TD BGCOLOR="#694534"><FONT COLOR="white"><B>order_items</B></FONT></TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">PK, FK order_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#f5e8d7">PK, FK menu_item_id : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">quantity : integer</TD></TR><TR><TD ALIGN="LEFT" BGCOLOR="#fffdf8">unit_price : numeric(10,2)</TD></TR></TABLE>>];
+{rank=same; categories; customers;}
+{rank=same; menu_items; orders;}
+categories -> menu_items [taillabel="1", headlabel="0..N"];
+customers -> orders [taillabel="1", headlabel="0..N"];
+menu_items -> order_items [taillabel="1", headlabel="0..N"];
+orders -> order_items [taillabel="1", headlabel="0..N"];
+}

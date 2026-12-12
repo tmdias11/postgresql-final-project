@@ -1,0 +1,6 @@
+ОШИБКА:  23514: новая строка в отношении "menu_items" нарушает ограничение-проверку "menu_items_price_check"
+DETAIL:  Ошибочная строка содержит (51, 1, Invalid price, null, -100.00, t).
+SCHEMA NAME:  public
+TABLE NAME:  menu_items
+CONSTRAINT NAME:  menu_items_price_check
+LOCATION:  ExecConstraints, execMain.c:2108

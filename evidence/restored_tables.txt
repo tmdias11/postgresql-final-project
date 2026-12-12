@@ -1,0 +1,9 @@
+  tablename  
+-------------
+ categories
+ customers
+ menu_items
+ order_items
+ orders
+(5 rows)
+

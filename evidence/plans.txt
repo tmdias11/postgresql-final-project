@@ -1,0 +1,223 @@
+-- Run only once in a separate fresh database bon_matin_perf after 01 and 02.
+DO $$
+BEGIN
+    IF current_database() <> 'bon_matin_perf' THEN
+        RAISE EXCEPTION 'Run only in bon_matin_perf';
+    END IF;
+END;
+$$;
+DO
+-- 20,000 extra fictional menu entries. Only 20 generated prices match query 01.
+BEGIN;
+BEGIN
+INSERT INTO menu_items (category_id, name, price)
+SELECT 1 + n % 10, 'Experiment item ' || n,
+       CASE WHEN n % 1000 = 0 THEN 4500 + n / 100 ELSE 500 + n % 3500 END
+FROM generate_series(1, 20000) AS g(n);
+INSERT 0 20000
+COMMIT;
+COMMIT
+ANALYZE menu_items;
+ANALYZE
+ANALYZE orders;
+ANALYZE
+SELECT COUNT(*) AS experiment_menu_count FROM menu_items;
+ experiment_menu_count 
+-----------------------
+                 20050
+(1 row)
+
+SELECT COUNT(*) AS matching_menu_items FROM menu_items WHERE price BETWEEN 4500 AND 6000;
+ matching_menu_items 
+---------------------
+                  25
+(1 row)
+
+SELECT 'BEFORE 1' AS measurement;
+ measurement 
+-------------
+ BEFORE 1
+(1 row)
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT menu_item_id, name, price
+FROM menu_items
+WHERE price BETWEEN 4500 AND 6000
+ORDER BY price DESC, menu_item_id ASC
+LIMIT 5;
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=471.14..471.15 rows=5 width=30) (actual time=2.632..2.633 rows=5.00 loops=1)
+   Buffers: shared hit=168
+   ->  Sort  (cost=471.14..471.50 rows=144 width=30) (actual time=2.629..2.630 rows=5.00 loops=1)
+         Sort Key: price DESC, menu_item_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=168
+         ->  Seq Scan on menu_items  (cost=0.00..468.75 rows=144 width=30) (actual time=0.023..2.598 rows=25.00 loops=1)
+               Filter: ((price >= '4500'::numeric) AND (price <= '6000'::numeric))
+               Rows Removed by Filter: 20025
+               Buffers: shared hit=168
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.216 ms
+ Execution Time: 2.651 ms
+(14 rows)
+
+SELECT 'BEFORE 2' AS measurement;
+ measurement 
+-------------
+ BEFORE 2
+(1 row)
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT menu_item_id, name, price
+FROM menu_items
+WHERE price BETWEEN 4500 AND 6000
+ORDER BY price DESC, menu_item_id ASC
+LIMIT 5;
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=471.14..471.15 rows=5 width=30) (actual time=2.647..2.649 rows=5.00 loops=1)
+   Buffers: shared hit=168
+   ->  Sort  (cost=471.14..471.50 rows=144 width=30) (actual time=2.647..2.647 rows=5.00 loops=1)
+         Sort Key: price DESC, menu_item_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=168
+         ->  Seq Scan on menu_items  (cost=0.00..468.75 rows=144 width=30) (actual time=0.025..2.626 rows=25.00 loops=1)
+               Filter: ((price >= '4500'::numeric) AND (price <= '6000'::numeric))
+               Rows Removed by Filter: 20025
+               Buffers: shared hit=168
+ Planning Time: 0.129 ms
+ Execution Time: 2.670 ms
+(12 rows)
+
+SELECT 'BEFORE 3' AS measurement;
+ measurement 
+-------------
+ BEFORE 3
+(1 row)
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT menu_item_id, name, price
+FROM menu_items
+WHERE price BETWEEN 4500 AND 6000
+ORDER BY price DESC, menu_item_id ASC
+LIMIT 5;
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=471.14..471.15 rows=5 width=30) (actual time=2.638..2.639 rows=5.00 loops=1)
+   Buffers: shared hit=168
+   ->  Sort  (cost=471.14..471.50 rows=144 width=30) (actual time=2.637..2.638 rows=5.00 loops=1)
+         Sort Key: price DESC, menu_item_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=168
+         ->  Seq Scan on menu_items  (cost=0.00..468.75 rows=144 width=30) (actual time=0.022..2.620 rows=25.00 loops=1)
+               Filter: ((price >= '4500'::numeric) AND (price <= '6000'::numeric))
+               Rows Removed by Filter: 20025
+               Buffers: shared hit=168
+ Planning Time: 0.108 ms
+ Execution Time: 2.656 ms
+(12 rows)
+
+-- No row changes between the measurements.
+CREATE INDEX idx_menu_items_price ON menu_items USING btree (price);
+CREATE INDEX
+CREATE INDEX idx_orders_customer_id ON orders USING btree (customer_id);
+CREATE INDEX
+ANALYZE menu_items;
+ANALYZE
+ANALYZE orders;
+ANALYZE
+SELECT 'AFTER 1' AS measurement;
+ measurement 
+-------------
+ AFTER 1
+(1 row)
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT menu_item_id, name, price
+FROM menu_items
+WHERE price BETWEEN 4500 AND 6000
+ORDER BY price DESC, menu_item_id ASC
+LIMIT 5;
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3.16..17.42 rows=5 width=30) (actual time=0.027..0.028 rows=5.00 loops=1)
+   Buffers: shared hit=5
+   ->  Incremental Sort  (cost=3.16..419.54 rows=146 width=30) (actual time=0.026..0.027 rows=5.00 loops=1)
+         Sort Key: price DESC, menu_item_id
+         Presorted Key: price
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+         Buffers: shared hit=5
+         ->  Index Scan Backward using idx_menu_items_price on menu_items  (cost=0.29..413.04 rows=146 width=30) (actual time=0.011..0.014 rows=6.00 loops=1)
+               Index Cond: ((price >= '4500'::numeric) AND (price <= '6000'::numeric))
+               Index Searches: 1
+               Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=22 read=3
+ Planning Time: 0.443 ms
+ Execution Time: 0.052 ms
+(15 rows)
+
+SELECT 'AFTER 2' AS measurement;
+ measurement 
+-------------
+ AFTER 2
+(1 row)
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT menu_item_id, name, price
+FROM menu_items
+WHERE price BETWEEN 4500 AND 6000
+ORDER BY price DESC, menu_item_id ASC
+LIMIT 5;
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3.16..17.42 rows=5 width=30) (actual time=0.026..0.027 rows=5.00 loops=1)
+   Buffers: shared hit=5
+   ->  Incremental Sort  (cost=3.16..419.54 rows=146 width=30) (actual time=0.025..0.026 rows=5.00 loops=1)
+         Sort Key: price DESC, menu_item_id
+         Presorted Key: price
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+         Buffers: shared hit=5
+         ->  Index Scan Backward using idx_menu_items_price on menu_items  (cost=0.29..413.04 rows=146 width=30) (actual time=0.011..0.015 rows=6.00 loops=1)
+               Index Cond: ((price >= '4500'::numeric) AND (price <= '6000'::numeric))
+               Index Searches: 1
+               Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.180 ms
+ Execution Time: 0.042 ms
+(15 rows)
+
+SELECT 'AFTER 3' AS measurement;
+ measurement 
+-------------
+ AFTER 3
+(1 row)
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT menu_item_id, name, price
+FROM menu_items
+WHERE price BETWEEN 4500 AND 6000
+ORDER BY price DESC, menu_item_id ASC
+LIMIT 5;
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3.16..17.42 rows=5 width=30) (actual time=0.025..0.026 rows=5.00 loops=1)
+   Buffers: shared hit=5
+   ->  Incremental Sort  (cost=3.16..419.54 rows=146 width=30) (actual time=0.025..0.025 rows=5.00 loops=1)
+         Sort Key: price DESC, menu_item_id
+         Presorted Key: price
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+         Buffers: shared hit=5
+         ->  Index Scan Backward using idx_menu_items_price on menu_items  (cost=0.29..413.04 rows=146 width=30) (actual time=0.012..0.015 rows=6.00 loops=1)
+               Index Cond: ((price >= '4500'::numeric) AND (price <= '6000'::numeric))
+               Index Searches: 1
+               Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.180 ms
+ Execution Time: 0.041 ms
+(15 rows)
+

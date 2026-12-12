@@ -1,0 +1,6 @@
+ОШИБКА:  23503: INSERT или UPDATE в таблице "orders" нарушает ограничение внешнего ключа "orders_customer_id_fkey"
+DETAIL:  Ключ (customer_id)=(999999) отсутствует в таблице "customers".
+SCHEMA NAME:  public
+TABLE NAME:  orders
+CONSTRAINT NAME:  orders_customer_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:3589
